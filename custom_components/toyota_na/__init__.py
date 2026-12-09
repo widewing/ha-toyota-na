@@ -108,27 +108,21 @@ async def async_setup(hass: HomeAssistant, _processed_config) -> bool:
             _LOGGER.warning("Device does not exist")
             return
 
-        # There is currently not a case with this integration where
-        # the device will have more or less than one config entry
-        if len(device.config_entries) == 0:
-            _LOGGER.warning("Device missing config entry")
-            return
+        # Since HA 2026.8, ordinary devices have one owner. Older registries
+        # and synthesized composites for old device IDs can have several.
+        entry_id = getattr(device, "config_entry_id", None)
+        if entry_id is None or getattr(device, "is_composite_device", False):
+            entry_ids = device.config_entries
+        else:
+            entry_ids = (entry_id,)
 
-        for entry_id in device.config_entries:
-            if entry_id not in hass.data[DOMAIN]:
-                _LOGGER.warning("Config entry not found")
-                continue
-
-            if "coordinator" not in hass.data[DOMAIN][entry_id]:
-                _LOGGER.warning("Coordinator not found")
-                continue
-
-            coordinator = hass.data[DOMAIN][entry_id]["coordinator"]
-            if coordinator.data is None:
-                _LOGGER.warning("No coordinator data")
-
-        if coordinator.data is None:
-            _LOGGER.warning("No coordinator data")
+        entry_data = hass.data.get(DOMAIN, {})
+        for entry_id in entry_ids:
+            coordinator = entry_data.get(entry_id, {}).get("coordinator")
+            if coordinator is not None and coordinator.data is not None:
+                break
+        else:
+            _LOGGER.warning("No loaded Toyota coordinator with data for device")
             return
 
         for identifier in device.identifiers:
