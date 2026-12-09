@@ -40,11 +40,11 @@ def _vehicle_headers(vin, region="US", **extra):
 _last_legacy_result = {}
 
 
-def _report_legacy(name, ok, detail=""):
-    """Log legacy status results only when they change, to avoid log spam."""
+def _report_legacy(name, vin, ok, detail=""):
+    """Log legacy status results per vehicle only when they change, to avoid log spam."""
     state = "works" if ok else f"failed: {detail}"
-    if _last_legacy_result.get(name) != state:
-        _last_legacy_result[name] = state
+    if _last_legacy_result.get((name, vin)) != state:
+        _last_legacy_result[(name, vin)] = state
         (_LOGGER.info if ok else _LOGGER.warning)("%s %s", name, state)
 
 
@@ -160,20 +160,20 @@ async def get_vehicle_status_17cy(self, vin):
     """Legacy (17CY) vehicle status: doors, locks, windows, hood, hatch."""
     try:
         res = await self.api_get("v2/legacy/remote/status", _vehicle_headers(vin))
-        _report_legacy("legacy door/lock status", bool(res and res.get("vehicleStatus")), "empty answer")
+        _report_legacy("legacy door/lock status", vin, bool(res and res.get("vehicleStatus")), "empty answer")
         return res
     except Exception as e:
-        _report_legacy("legacy door/lock status", False, _short_error(e))
+        _report_legacy("legacy door/lock status", vin, False, _short_error(e))
         return None
 
 async def get_engine_status_17cy(self, vin):
     """Legacy (17CY) engine / remote start status."""
     try:
         res = await self.api_get("v1/legacy/remote/engine-status", _vehicle_headers(vin))
-        _report_legacy("legacy engine status", bool(res), "empty answer")
+        _report_legacy("legacy engine status", vin, bool(res), "empty answer")
         return res
     except Exception as e:
-        _report_legacy("legacy engine status", False, _short_error(e))
+        _report_legacy("legacy engine status", vin, False, _short_error(e))
         return None
 
 async def send_refresh_request_17cy(self, vin):
