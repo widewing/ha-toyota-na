@@ -209,16 +209,27 @@ class SeventeenCYToyotaVehicle(ToyotaVehicle):
     #
 
     def _isClosed(self, section) -> bool:
-        values = section.get("values", [])
-        if not values:
-            return False
-        return values[0].get("value", "").lower() == "closed"
+        # Find the position value wherever it sits in the list
+        for item in section.get("values", []):
+            value = str(item.get("value", "")).lower()
+            if value in ("closed", "open"):
+                return value == "closed"
+        return False
 
     def _isLocked(self, section) -> bool:
-        values = section.get("values", [])
-        if len(values) < 2:
-            return False
-        return values[1].get("value", "").lower() == "locked"
+        # Don't rely on list order. If Toyota sends both "locked" and
+        # "unlocked" entries, the current one is flagged status 1. 17CY vehicles
+        # send a single entry such as {"value": "Locked", "status": 0}.
+        active, seen = set(), set()
+        for item in section.get("values", []):
+            value = str(item.get("value", "")).lower()
+            if value not in ("locked", "unlocked"):
+                continue
+            seen.add(value)
+            if item.get("status") == 1:
+                active.add(value)
+        states = active or seen
+        return states == {"locked"}
 
     def _parse_vehicle_status(self, vehicle_status: dict) -> None:
         if not vehicle_status:
