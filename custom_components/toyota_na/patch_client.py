@@ -156,38 +156,25 @@ async def remote_request_17cyplus(self, vin, command):
         {"VIN": vin, "X-BRAND": "T", "x-region": "US"}
     )
 
-# Last good legacy answers per VIN. The integration rebuilds vehicles on every
-# poll, so without this one failed or empty answer makes door, window and lock
-# entities unavailable until the next good poll.
-_last_good_status = {}
-_last_good_engine = {}
-
-
 async def get_vehicle_status_17cy(self, vin):
     """Legacy (17CY) vehicle status: doors, locks, windows, hood, hatch."""
     try:
         res = await self.api_get("v2/legacy/remote/status", _vehicle_headers(vin))
-        if res and res.get("vehicleStatus"):
-            _report_legacy("legacy door/lock status", True)
-            _last_good_status[vin] = res
-            return res
-        _report_legacy("legacy door/lock status", False, "empty answer, keeping last status")
+        _report_legacy("legacy door/lock status", bool(res and res.get("vehicleStatus")), "empty answer")
+        return res
     except Exception as e:
-        _report_legacy("legacy door/lock status", False, _short_error(e) + ", keeping last status")
-    return _last_good_status.get(vin)
+        _report_legacy("legacy door/lock status", False, _short_error(e))
+        return None
 
 async def get_engine_status_17cy(self, vin):
     """Legacy (17CY) engine / remote start status."""
     try:
         res = await self.api_get("v1/legacy/remote/engine-status", _vehicle_headers(vin))
-        if res:
-            _report_legacy("legacy engine status", True)
-            _last_good_engine[vin] = res
-            return res
-        _report_legacy("legacy engine status", False, "empty answer, keeping last status")
+        _report_legacy("legacy engine status", bool(res), "empty answer")
+        return res
     except Exception as e:
-        _report_legacy("legacy engine status", False, _short_error(e) + ", keeping last status")
-    return _last_good_engine.get(vin)
+        _report_legacy("legacy engine status", False, _short_error(e))
+        return None
 
 async def send_refresh_request_17cy(self, vin):
     """Legacy refresh status."""
