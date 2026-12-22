@@ -10,16 +10,18 @@
           }
         },
         "otp": {
-          "title": "Verfication code",
-          "description": "Check email or phone for verification code",
+          "title": "Verification code",
+          "description": "Enter the code Toyota sent by email or text message.\n\nIf the code doesn’t work or never arrives, check **Restart authentication** and click **Submit**. You can leave the code blank. Sign in again to request a new code.",
           "data": {
-            "code": "Verification Code"
+            "code": "Verification Code",
+            "start_over": "Restart authentication"
           }
         }
       },
       "error": {
         "not_logged_in": "Not logged in",
-        "otp_not_logged_in": "Invalid Verification code",
+        "missing_code": "Enter a code or select Restart authentication.",
+        "otp_not_logged_in": "Verification failed. Try again or restart authentication.",
         "unknown": "Unexpected error."
       }
     }

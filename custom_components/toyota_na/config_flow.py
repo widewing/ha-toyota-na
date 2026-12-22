@@ -45,8 +45,14 @@ class ToyotaNAConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_otp(self, user_input=None):
         errors = {}
         if user_input is not None:
+            if user_input.get("start_over"):
+                self.client = self.user_info = self.otp_info = None
+                return await self.async_step_user()
             try:
-                self.otp_info = user_input
+                self.otp_info = {"code": user_input.get("code", "").strip()}
+                if not self.otp_info["code"]:
+                    errors["code"] = "missing_code"
+                    return self._show_otp_form(errors)
                 data = await self.async_get_entry_data(self.client, errors)
                 if data:
                     return await self.async_create_or_update_entry(data=data)
@@ -56,10 +62,16 @@ class ToyotaNAConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except Exception as e:
                 errors["base"] = "unknown"
                 _LOGGER.exception("Unknown error with one time password")
+        return self._show_otp_form(errors)
+
+    def _show_otp_form(self, errors):
         return self.async_show_form(
             step_id="otp",
             data_schema=vol.Schema(
-                {vol.Required("code"): str}
+                {
+                    vol.Optional("code"): str,
+                    vol.Optional("start_over", default=False): bool,
+                }
             ),
             errors=errors,
         )
